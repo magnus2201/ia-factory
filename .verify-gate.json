@@ -1,0 +1,9 @@
+{
+  "level": "standard",
+  "baseBranch": "dev",
+  "stacks": [
+    "node"
+  ],
+  "customChecks": [],
+  "customRules": []
+}

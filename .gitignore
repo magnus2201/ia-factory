@@ -1,0 +1,16 @@
+node_modules/
+.venv/
+venv/
+dist/
+build/
+.next/
+.env
+.env.*
+!.env.example
+.demo-local/
+local-demo/
+*.pem
+*.key
+.verify-audit-receipt.json
+.verify-qa-receipt.json
+.verify-e2e-receipt.json
