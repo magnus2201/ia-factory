@@ -1,0 +1,11 @@
+{
+  "name": "antigravity-ia-factory",
+  "version": "5.3.0",
+  "private": true,
+  "description": "IA Factory (Lean Deterministic Core + Runtime UI Physics) for Antigravity 2.0",
+  "scripts": {
+    "test": "node scripts/test-ia-factory-adversarial.cjs && node scripts/test-arch-and-stack-gates.cjs",
+    "test:full": "node scripts/test-ia-factory-adversarial.cjs && node scripts/test-arch-and-stack-gates.cjs && node scripts/test-ia-factory.cjs",
+    "install:factory": "node install.cjs"
+  }
+}

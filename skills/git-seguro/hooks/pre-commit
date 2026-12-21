@@ -1,0 +1,50 @@
+#!/bin/sh
+# git-seguro pre-commit. Everywhere: blocks credential files and secrets.
+# In Tizic277 repos: also blocks committing on main/master/dev.
+
+hooks_dir=$(dirname "$0")
+status=0
+
+origin=$(git remote get-url origin 2>/dev/null)
+if echo "$origin" | grep -qiE '[:/]Tizic277/'; then
+  branch=$(git symbolic-ref --short -q HEAD)
+  case "$branch" in
+    main|master|dev)
+      echo "BLOQUEADO: no se commitea en '$branch'. Cada tarea va en su propia rama:"
+      echo "    git stash                     # guarda tus cambios"
+      echo "    git checkout dev && git pull origin dev"
+      echo "    git checkout -b feature/<descripcion-corta>"
+      echo "    git stash pop                 # recupera tus cambios en la rama nueva"
+      exit 1
+      ;;
+  esac
+fi
+
+bad_files=$(git diff --cached --name-only --diff-filter=ACMR | grep -E \
+  -e '(^|/)\.env($|\.)' \
+  -e '\.(pem|key|p12|pfx|keystore|jks)$' \
+  -e '(^|/)id_(rsa|ed25519|ecdsa)' \
+  -e '(^|/)credentials\.json$' \
+  | grep -vE '(^|/)\.env\.(example|sample|template)$')
+if [ -n "$bad_files" ]; then
+  echo "BLOQUEADO: estos archivos tienen credenciales y no se commitean:"
+  echo "$bad_files" | sed 's/^/    /'
+  echo "Sacalos con: git restore --staged <archivo>  (y agregalos a .gitignore)"
+  status=1
+fi
+
+found=$(git diff --cached -U0 --no-color | sh "$hooks_dir/lib/scan-secrets.sh")
+if [ -n "$found" ]; then
+  echo "BLOQUEADO: parece que estás commiteando una key, token o contraseña:"
+  echo "$found"
+  echo "Usá una variable de entorno (process.env.NOMBRE) sin valor por defecto,"
+  echo "guardá el valor real en .env (no se commitea) y en los secrets de la plataforma."
+  status=1
+fi
+
+[ $status -ne 0 ] && exit $status
+
+# Keep running the repo's own hook, if it has one.
+repo_hook="$(git rev-parse --git-common-dir)/hooks/pre-commit"
+[ -x "$repo_hook" ] && exec "$repo_hook" "$@"
+exit 0

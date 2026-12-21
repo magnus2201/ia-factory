@@ -14,3 +14,7 @@ local-demo/
 .verify-audit-receipt.json
 .verify-qa-receipt.json
 .verify-e2e-receipt.json
+.verify-android-receipt.json
+docs/GATE_BLOCKED.lock
+docs/GATE_STRICT_PENDING.lock
+docs/GATE_AUDIT.log

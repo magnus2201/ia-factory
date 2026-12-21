@@ -1,0 +1,7 @@
+{
+  "level": "standard",
+  "baseBranch": "dev",
+  "requireGit": false,
+  "driftExemptFiles": [],
+  "maxSecretScanMB": 25
+}
