@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Animations Demo — Motion, GSAP, AutoAnimate &amp; CSS</title>
+  <style>
+    :root {
+      /* Required Design Tokens by Role */
+      --primary-light: #e0e7ff;
+      --primary-base: #4f46e5;
+      --primary-dark: #3730a3;
+      --secondary-light: #ccfbf1;
+      --secondary-base: #0d9488;
+      --secondary-dark: #115e59;
+      --surface-bg: #f8fafc;
+      --surface-card: #ffffff;
+      --text-main: #0f172a;
+
+      /* Supporting Tokens */
+      --text-muted: #475569;
+      --border-subtle: #e2e8f0;
+      --danger-light: #fee2e2;
+      --danger-base: #dc2626;
+      --danger-dark: #991b1b;
+      --success-base: #16a34a;
+      --warning-base: #d97706;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.16);
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--surface-bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 20px 80px;
+    }
+
+    /* Top Stack Explanation Panel */
+    .stack-panel {
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 24px;
+    }
+
+    .stack-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stack-header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .stack-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .lib-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .lib-card {
+      background: var(--surface-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .lib-card:hover {
+      border-color: var(--primary-base);
+    }
+
+    .lib-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .lib-name {
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .lib-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      transition: background-color 200ms ease, color 200ms ease;
+    }
+
+    .lib-badge.ready {
+      background: var(--secondary-light);
+      color: var(--secondary-dark);
+    }
+
+    .lib-desc {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Demo Grid */
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 650;
+    }
+
+    .card-tag {
+      font-size: 0.75rem;
+      color: var(--primary-base);
+      background: var(--primary-light);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .card-desc {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Base Button Styles (CSS Transitions 150ms + focus ring) */
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--primary-base);
+      outline-offset: 2px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    /* 1. Primary CTA Button */
+    .btn-primary {
+      background: var(--primary-base);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.34);
+    }
+
+    .btn-secondary {
+      background: var(--surface-bg);
+      color: var(--text-main);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .btn-danger {
+      background: var(--danger-base);
+      color: #ffffff;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-dark);
+    }
+
+    .btn-danger-outline {
+      background: var(--danger-light);
+      color: var(--danger-dark);
+      border-color: #fecaca;
+    }
+
+    .btn-danger-outline:hover {
+      background: #fecaca;
+    }
+
+    /* 2. Morphing Save Button */
+    .btn-save {
+      min-width: 162px;
+      height: 42px;
+      background: var(--secondary-base);
+      color: #ffffff;
+      overflow: hidden;
+    }
+
+    .btn-save:hover:not(:disabled) {
+      background: var(--secondary-dark);
+    }
+
+    .btn-save[data-state="saved"] {
+      background: var(--success-base);
+    }
+
+    .btn-save:disabled {
+      cursor: wait;
+      opacity: 0.92;
+    }
+
+    .save-layer {
+      position: absolute;
+      inset: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(8px) scale(0.95);
+      pointer-events: none;
+      transition: opacity 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .save-layer.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    /* 3. Custom Animated Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 220ms ease, visibility 220ms ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      transform: translateY(14px) scale(0.96);
+      opacity: 0;
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      margin: 0 0 20px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* 4. Toggle Switch + Counter Interpolation */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 14px;
+      background: var(--surface-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .switch {
+      position: relative;
+      width: 52px;
+      height: 30px;
+      border-radius: 999px;
+      border: none;
+      background: #cbd5e1;
+      cursor: pointer;
+      padding: 3px;
+      transition: background-color 200ms ease;
+      flex-shrink: 0;
+    }
+
+    .switch[aria-checked="true"] {
+      background: var(--primary-base);
+    }
+
+    .switch:focus-visible {
+      outline: 2px solid var(--primary-base);
+      outline-offset: 2px;
+    }
+
+    .switch-thumb {
+      display: block;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transform: translateX(0);
+    }
+
+    .counter-display {
+      font-size: 2rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      color: var(--primary-dark);
+    }
+
+    /* 5. Filter Tabs with Sliding Indicator + AutoAnimate List */
+    .tabs-bar {
+      position: relative;
+      display: inline-flex;
+      background: var(--surface-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-indicator {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      height: calc(100% - 8px);
+      background: var(--surface-card);
+      border-radius: 8px;
+      box-shadow: var(--shadow-sm);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .tab-btn {
+      position: relative;
+      z-index: 1;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: color 150ms ease;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--text-main);
+    }
+
+    .item-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .list-item {
+      background: var(--surface-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .list-item:hover {
+      border-color: #cbd5e1;
+    }
+
+    .list-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .list-item-title-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      text-align: left;
+      flex: 1;
+    }
+
+    .chevron {
+      display: inline-block;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      color: var(--text-muted);
+    }
+
+    .list-item[data-expanded="true"] .chevron {
+      transform: rotate(90deg);
+    }
+
+    .status-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      text-transform: capitalize;
+    }
+
+    .status-pill.done {
+      background: var(--secondary-light);
+      color: var(--secondary-dark);
+    }
+
+    .icon-remove {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      line-height: 1;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .icon-remove:hover {
+      background: var(--danger-light);
+      color: var(--danger-dark);
+    }
+
+    /* CSS Grid Row Accordion (zero 0ms jump) */
+    .accordion-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .list-item[data-expanded="true"] .accordion-wrap {
+      grid-template-rows: 1fr;
+    }
+
+    .accordion-inner {
+      overflow: hidden;
+    }
+
+    .accordion-content {
+      padding-top: 10px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      border-top: 1px dashed var(--border-subtle);
+      margin-top: 10px;
+    }
+
+    /* 6. Toast Stack */
+    .toast-stack {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      width: min(340px, calc(100vw - 40px));
+      pointer-events: none;
+    }
+
+    .toast-slot {
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--primary-base);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    /* 7. Generalized Persistent Elements & Typewriter Section */
+    .wizard-surface {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px;
+      overflow: hidden;
+      transition: height 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease, border-color 220ms ease;
+    }
+
+    .wizard-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .action-slot {
+      overflow: hidden;
+      display: inline-flex;
+      transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, margin 240ms ease;
+    }
+
+    .persist-dropzone {
+      width: 100%;
+      border-radius: 12px;
+      background: var(--surface-card);
+      border: 1.5px dashed var(--border-subtle);
+      color: var(--text-main);
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .persist-dropzone.compact {
+      padding: 10px 14px;
+      flex-direction: row;
+      border-style: dashed;
+      border-color: var(--primary-base);
+      background: var(--surface-card);
+    }
+
+    .toast[data-type="success"] { border-left-color: var(--success-base); }
+    .toast[data-type="warning"] { border-left-color: var(--warning-base); }
+    .toast[data-type="error"] { border-left-color: var(--danger-base); }
+
+    .toast-title {
+      font-size: 0.88rem;
+      font-weight: 650;
+      margin: 0 0 2px;
+    }
+
+    .toast-msg {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <!-- Top Panel Explaining Active Libraries -->
+    <section class="stack-panel" aria-label="Active Web Animation Libraries">
+      <div class="stack-header">
+        <div>
+          <h1>Web Animations Demo</h1>
+          <p class="stack-subtitle">Self-contained HTML5 test page — zero build step, real browser CDNs, zero 0ms jumps, zero native dialogs.</p>
+        </div>
+        <span class="lib-badge ready" id="motion-pref-badge">Motion: Standard</span>
+      </div>
+      <div class="lib-grid">
+        <article class="lib-card">
+          <div class="lib-title-row">
+            <span class="lib-name">Motion (ESM)</span>
+            <span class="lib-badge" id="status-motion">Loading…</span>
+          </div>
+          <p class="lib-desc">Spring physics for CTA hover/press micro-scale, toggle thumb travel, and sliding tab indicator.</p>
+        </article>
+        <article class="lib-card">
+          <div class="lib-title-row">
+            <span class="lib-name">GSAP 3 (UMD)</span>
+            <span class="lib-badge" id="status-gsap">Loading…</span>
+          </div>
+          <p class="lib-desc">Numeric counter interpolation with <code>tabular-nums</code> and custom modal entrance/exit choreography.</p>
+        </article>
+        <article class="lib-card">
+          <div class="lib-title-row">
+            <span class="lib-name">AutoAnimate (ESM)</span>
+            <span class="lib-badge" id="status-autoanimate">Loading…</span>
+          </div>
+          <p class="lib-desc">Zero-config FLIP layout transitions for adding, removing, and filtering list items smoothly.</p>
+        </article>
+        <article class="lib-card">
+          <div class="lib-title-row">
+            <span class="lib-name">CSS Transitions</span>
+            <span class="lib-badge ready">Active</span>
+          </div>
+          <p class="lib-desc">150–240ms color/border states, morphing Save button crossfades, and <code>grid-template-rows</code> accordions.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="demo-grid">
+      <!-- 1. Primary CTA Button -->
+      <article class="card">
+        <div class="card-header">
+          <h2 class="card-title">1. Primary CTA Button</h2>
+          <span class="card-tag">Motion Spring</span>
+        </div>
+        <p class="card-desc">Spring hover lift, press micro-scale, and smooth color transition.</p>
+        <div class="row">
+          <button type="button" class="btn btn-primary" id="cta-btn" data-testid="primary-cta">
+            <span>Launch Action</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <span class="card-desc" id="cta-count" data-testid="cta-count">Clicks: 0</span>
+        </div>
+      </article>
+
+      <!-- 2. Morphing Save Button -->
+      <article class="card">
+        <div class="card-header">
+          <h2 class="card-title">2. Morphing Save Button</h2>
+          <span class="card-tag">Crossfade</span>
+        </div>
+        <p class="card-desc">Smoothly crossfades Idle → Saving spinner → Saved checkmark without layout jump.</p>
+        <div class="row">
+          <button type="button" class="btn btn-save" id="save-btn" data-state="idle" data-testid="morph-save-btn">
+            <span class="save-layer active" data-layer="idle">Save Changes</span>
+            <span class="save-layer" data-layer="saving">
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Saving…</span>
+            </span>
+            <span class="save-layer" data-layer="saved">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Saved!</span>
+            </span>
+          </button>
+        </div>
+      </article>
+
+      <!-- 3. Delete Button -> Custom Animated Modal -->
+      <article class="card">
+        <div class="card-header">
+          <h2 class="card-title">3. Custom Animated Modal</h2>
+          <span class="card-tag">GSAP + Backdrop</span>
+        </div>
+        <p class="card-desc">Delete action opens an accessible custom Modal with spring/ease entrance (no native browser dialogs).</p>
+        <div class="row">
+          <button type="button" class="btn btn-danger-outline" id="open-delete-modal" data-testid="open-delete-modal">
+            Delete Workspace…
+          </button>
+        </div>
+      </article>
+
+      <!-- 4. Animated Toggle Switch + Counter Interpolation -->
+      <article class="card">
+        <div class="card-header">
+          <h2 class="card-title">4. Toggle &amp; Counter Interpolation</h2>
+          <span class="card-tag">Motion + GSAP</span>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div style="font-weight: 600; font-size: 0.9rem;">Annual Multiplier (2×)</div>
+            <div class="card-desc" id="toggle-label">Standard rate active</div>
+          </div>
+          <button type="button" class="switch" id="pro-switch" role="switch" aria-checked="false" aria-label="Toggle annual multiplier" data-testid="pro-switch">
+            <span class="switch-thumb" id="switch-thumb"></span>
+          </button>
+        </div>
+        <div class="row" style="justify-content: space-between;">
+          <div class="counter-display" id="counter-value" data-testid="counter-value">$1,200</div>
+          <div class="row">
+            <button type="button" class="btn btn-secondary" id="counter-add" data-testid="counter-add">+250</button>
+            <button type="button" class="btn btn-secondary" id="counter-rand" data-testid="counter-rand">Random</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 5. Filter Tabs + Expandable/Add/Remove List -->
+      <article class="card full-width">
+        <div class="card-header">
+          <h2 class="card-title">5. Filter Tabs &amp; Expandable List</h2>
+          <span class="card-tag">Sliding Indicator + AutoAnimate</span>
+        </div>
+        <div class="row" style="justify-content: space-between;">
+          <div class="tabs-bar" role="tablist" aria-label="Filter items" id="tabs-bar">
+            <div class="tab-indicator" id="tab-indicator"></div>
+            <button type="button" class="tab-btn" role="tab" aria-selected="true" data-filter="all" data-testid="tab-all">All</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-filter="active" data-testid="tab-active">Active</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-filter="done" data-testid="tab-done">Completed</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="add-item-btn" data-testid="add-item-btn">+ Add Item</button>
+        </div>
+        <ul class="item-list" id="item-list" data-testid="item-list"></ul>
+      </article>
+
+      <!-- 6. Toast Notification Stack Controls -->
+      <article class="card full-width">
+        <div class="card-header">
+          <h2 class="card-title">6. Toast Notification Stack (Zero Sibling Teleport + Zero Exit Overlap)</h2>
+          <span class="card-tag">Flow Height + Sibling Glide</span>
+        </div>
+        <p class="card-desc">Trigger 2+ notifications in a row: existing toasts glide smoothly upward (0ms jumps eliminated) and exiting toasts collapse without overlapping siblings.</p>
+        <div class="row">
+          <button type="button" class="btn btn-secondary" data-toast="info" data-testid="toast-info">Info Toast</button>
+          <button type="button" class="btn btn-secondary" data-toast="success" data-testid="toast-success">Success Toast</button>
+          <button type="button" class="btn btn-secondary" data-toast="warning" data-testid="toast-warning">Warning Toast</button>
+          <button type="button" class="btn btn-secondary" data-toast="error" data-testid="toast-error">Error Toast</button>
+        </div>
+      </article>
+
+      <!-- 7. Generalized Persistent Objects (Typewriter Button + Multi-State Flow + Style Coherence) -->
+      <article class="card full-width">
+        <div class="card-header">
+          <h2 class="card-title">7. Object Persistence &amp; Typewriter Morph (3 Families)</h2>
+          <span class="card-tag">Persistencia + 0 Superposición</span>
+        </div>
+        <p class="card-desc">Multi-step state flow (3 buttons → 2 buttons): shared buttons persist in sensible positions, exiting actions collapse with 0 overlap, and primary CTA mutates text via Typewriter without unmounting.</p>
+
+        <div class="wizard-surface" id="wizard-surface" data-persist-id="wizard-container">
+          <div id="wizard-step-content">
+            <strong id="wizard-step-title">Paso 1: Configuración inicial</strong>
+            <p class="card-desc" id="wizard-step-desc" style="margin-top:4px;">Tres acciones visibles; al avanzar, “Guardar borrador” sale sin superponerse y “Siguiente” muta con Typewriter.</p>
+          </div>
+          <div id="wizard-extra-row" style="overflow:hidden; height:0px; opacity:0; transition: height 240ms cubic-bezier(0.22,1,0.36,1), opacity 200ms ease, margin 240ms ease;">
+            <div style="padding:10px 12px; border-radius:10px; border:1px solid var(--primary-base); background:var(--surface-card); display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:0.86rem; font-weight:600;">Elemento entrante en contenedor persistente</span>
+              <span class="status-pill active">Activo</span>
+            </div>
+          </div>
+          <div class="wizard-actions" id="wizard-actions">
+            <button type="button" class="btn btn-secondary" id="wiz-back" data-persist-id="wiz-back" data-testid="wiz-back">Atrás</button>
+            <div class="action-slot" id="wiz-draft-slot" style="width:142px; opacity:1;">
+              <button type="button" class="btn btn-secondary" id="wiz-draft" data-testid="wiz-draft" style="white-space:nowrap;">Guardar borrador</button>
+            </div>
+            <button type="button" class="btn btn-primary" id="wiz-next" data-persist-id="wiz-next" data-testid="wiz-next" style="display:inline-grid; align-items:center; justify-items:center;">
+              <span aria-hidden="true" style="grid-area:1/1; visibility:hidden; white-space:nowrap;">Confirmar envío ✓</span>
+              <span id="wiz-next-label" style="grid-area:1/1; white-space:nowrap;">Siguiente →</span>
+            </button>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <button type="button" class="persist-dropzone" id="persist-zone-btn" data-persist-id="persist-action-surface" data-testid="persist-zone-btn">
+            <span style="font-size:1.25rem; line-height:1;">+</span>
+            <span id="persist-zone-label" style="font-size:0.86rem; font-weight:600;">Click para cambiar de estado manteniendo el mismo objeto y estilo</span>
+          </button>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Custom Accessible Modal -->
+  <div class="modal-backdrop" id="delete-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" data-testid="delete-modal">
+    <div class="modal-panel" id="modal-panel">
+      <h3 class="modal-title" id="modal-title">Confirm Workspace Deletion</h3>
+      <p class="modal-body">This custom modal animates smoothly in and out without blocking the browser thread. Are you sure you want to proceed?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="modal-cancel" data-testid="modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="modal-confirm" data-testid="modal-confirm">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack Container -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite" data-testid="toast-stack"></div>
+
+  <!-- GSAP 3 UMD CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+
+  <!-- Main Interactive Logic (ESM: Motion + AutoAnimate + GSAP + CSS) -->
+  <script type="module">
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      document.getElementById('motion-pref-badge').textContent = 'Motion: Reduced';
+    }
+
+    // Load ESM animation libraries with graceful fallback
+    let motionAnimate = null;
+    let motionSpring = null;
+    let autoAnimateFn = null;
+
+    const setStatus = (id, ok, label) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = label || (ok ? 'Active' : 'Fallback');
+      if (ok) el.classList.add('ready');
+    };
+
+    setStatus('status-gsap', typeof window.gsap !== 'undefined', typeof window.gsap !== 'undefined' ? 'Active' : 'Fallback');
+
+    try {
+      const motionMod = await import('https://cdn.jsdelivr.net/npm/motion@11.11.17/+esm');
+      motionAnimate = motionMod.animate;
+      motionSpring = motionMod.spring;
+      setStatus('status-motion', true, 'Active');
+    } catch {
+      setStatus('status-motion', false, 'WAAPI Fallback');
+    }
+
+    try {
+      const aaMod = await import('https://cdn.jsdelivr.net/npm/@formkit/auto-animate@0.8.2/+esm');
+      autoAnimateFn = aaMod.default;
+      setStatus('status-autoanimate', true, 'Active');
+    } catch {
+      setStatus('status-autoanimate', false, 'CSS Fallback');
+    }
+
+    function springAnimate(el, keyframes, opts = {}) {
+      if (prefersReduced) {
+        Object.assign(el.style, Object.fromEntries(Object.entries(keyframes).map(([k, v]) => [k, Array.isArray(v) ? v[v.length - 1] : v])));
+        return;
+      }
+      if (window.gsap) {
+        return window.gsap.to(el, { ...keyframes, duration: opts.duration ?? 0.28, ease: 'back.out(1.7)' });
+      }
+      const hasRawTransform = Object.prototype.hasOwnProperty.call(keyframes, 'transform');
+      if (motionAnimate && !hasRawTransform) {
+        try {
+          return motionAnimate(el, keyframes, { type: 'spring', stiffness: 420, damping: 24, ...opts });
+        } catch (_) {}
+      }
+      return el.animate(keyframes, { duration: (opts.duration ?? 0.25) * 1000, fill: 'forwards', easing: 'cubic-bezier(0.22, 1.28, 0.36, 1)' });
+    }
+
+    // --- 6. Toast Notification Stack (Zero Sibling Teleport + Zero Exit Overlap) ---
+    const toastStack = document.getElementById('toast-stack');
+    const toastMessages = {
+      info: { title: 'Sync Queued', msg: 'Background state updated cleanly.' },
+      success: { title: 'Saved', msg: 'Changes persisted with smooth feedback.' },
+      warning: { title: 'Heads Up', msg: 'Rate limit approaching 80% threshold.' },
+      error: { title: 'Deleted', msg: 'Workspace item removed via custom modal.' }
+    };
+
+    function showToast(type = 'info', customTitle, customMsg) {
+      const data = toastMessages[type] || toastMessages.info;
+      const slot = document.createElement('div');
+      slot.className = 'toast-slot';
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.dataset.type = type;
+      toast.innerHTML = `
+        <div>
+          <p class="toast-title">${customTitle || data.title}</p>
+          <p class="toast-msg">${customMsg || data.msg}</p>
+        </div>
+        <button type="button" class="icon-remove" data-probe-skip="true" aria-label="Dismiss notification">×</button>
+      `;
+      slot.appendChild(toast);
+      toastStack.appendChild(slot);
+
+      const fullH = slot.getBoundingClientRect().height;
+      if (!prefersReduced) {
+        if (window.gsap) {
+          // Animate slot height from 0 -> fullH so existing sibling toasts glide smoothly upward (0ms jump eliminated)
+          window.gsap.fromTo(slot, { height: 0, opacity: 0 }, { height: fullH, opacity: 1, duration: 0.26, ease: 'power3.out', clearProps: 'height' });
+          window.gsap.fromTo(toast, { y: 12, scale: 0.95 }, { y: 0, scale: 1, duration: 0.26, ease: 'power3.out' });
+        } else {
+          slot.animate([{ height: '0px', opacity: 0 }, { height: `${fullH}px`, opacity: 1 }], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        }
+      }
+
+      let closed = false;
+      const dismiss = () => {
+        if (closed) return;
+        closed = true;
+        if (prefersReduced) {
+          slot.remove();
+          return;
+        }
+        const curH = slot.getBoundingClientRect().height;
+        if (window.gsap) {
+          window.gsap.fromTo(
+            slot,
+            { height: curH, opacity: 1 },
+            {
+              height: 0,
+              opacity: 0,
+              duration: 0.22,
+              ease: 'power2.in',
+              onComplete: () => slot.remove()
+            }
+          );
+          window.gsap.to(toast, { scale: 0.94, duration: 0.2, ease: 'power2.in' });
+        } else {
+          const anim = slot.animate([{ height: `${curH}px`, opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 220, fill: 'forwards' });
+          anim.onfinish = () => slot.remove();
+        }
+      };
+
+      toast.querySelector('.icon-remove').addEventListener('click', dismiss);
+      setTimeout(dismiss, 3600);
+    }
+
+    document.querySelectorAll('[data-toast]').forEach((btn) => {
+      btn.addEventListener('click', () => showToast(btn.dataset.toast));
+    });
+
+    // --- 1. Primary CTA Button ---
+    const ctaBtn = document.getElementById('cta-btn');
+    const ctaCountEl = document.getElementById('cta-count');
+    let ctaClicks = 0;
+
+    ctaBtn.addEventListener('pointerenter', () => springAnimate(ctaBtn, { transform: 'translateY(-2px) scale(1.02)' }, { duration: 0.22 }));
+    ctaBtn.addEventListener('pointerleave', () => springAnimate(ctaBtn, { transform: 'translateY(0) scale(1)' }, { duration: 0.22 }));
+    ctaBtn.addEventListener('pointerdown', () => springAnimate(ctaBtn, { transform: 'translateY(0) scale(0.96)' }, { duration: 0.14 }));
+    ctaBtn.addEventListener('pointerup', () => springAnimate(ctaBtn, { transform: 'translateY(-2px) scale(1.02)' }, { duration: 0.2 }));
+    ctaBtn.addEventListener('click', () => {
+      ctaClicks += 1;
+      ctaCountEl.textContent = `Clicks: ${ctaClicks}`;
+      showToast('info', 'Primary CTA', `Triggered spring action (#${ctaClicks}).`);
+    });
+
+    // --- 2. Morphing Save Button ---
+    const saveBtn = document.getElementById('save-btn');
+    function setSaveState(state) {
+      saveBtn.dataset.state = state;
+      saveBtn.disabled = state === 'saving';
+      saveBtn.querySelectorAll('.save-layer').forEach((layer) => {
+        layer.classList.toggle('active', layer.dataset.layer === state);
+      });
+    }
+
+    saveBtn.addEventListener('click', () => {
+      if (saveBtn.dataset.state !== 'idle') return;
+      setSaveState('saving');
+      setTimeout(() => {
+        setSaveState('saved');
+        showToast('success', 'Changes Saved', 'Button morphed cleanly through all 3 states.');
+        setTimeout(() => setSaveState('idle'), 1600);
+      }, 1100);
+    });
+
+    // --- 3. Custom Animated Modal ---
+    const modalBackdrop = document.getElementById('delete-modal');
+    const modalPanel = document.getElementById('modal-panel');
+    const openModalBtn = document.getElementById('open-delete-modal');
+    const cancelModalBtn = document.getElementById('modal-cancel');
+    const confirmModalBtn = document.getElementById('modal-confirm');
+
+    function openModal() {
+      modalBackdrop.classList.add('open');
+      if (prefersReduced) {
+        modalPanel.style.opacity = '1';
+        modalPanel.style.transform = 'none';
+      } else if (window.gsap) {
+        window.gsap.fromTo(modalPanel, { opacity: 0, y: 18, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.28, ease: 'back.out(1.4)' });
+      } else {
+        modalPanel.style.opacity = '1';
+        modalPanel.style.transform = 'translateY(0) scale(1)';
+      }
+      cancelModalBtn.focus();
+    }
+
+    function closeModal() {
+      if (!modalBackdrop.classList.contains('open')) return;
+      const finish = () => {
+        modalBackdrop.classList.remove('open');
+        openModalBtn.focus();
+      };
+      if (prefersReduced) {
+        finish();
+      } else if (window.gsap) {
+        window.gsap.to(modalPanel, { opacity: 0, y: 10, scale: 0.96, duration: 0.18, ease: 'power2.in', onComplete: finish });
+      } else {
+        finish();
+      }
+    }
+
+    openModalBtn.addEventListener('click', openModal);
+    cancelModalBtn.addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+    confirmModalBtn.addEventListener('click', () => {
+      closeModal();
+      showToast('error', 'Workspace Deleted', 'Confirmed inside custom animated modal.');
+    });
+
+    // --- 4. Animated Toggle Switch + Counter Interpolation ---
+    const proSwitch = document.getElementById('pro-switch');
+    const switchThumb = document.getElementById('switch-thumb');
+    const toggleLabel = document.getElementById('toggle-label');
+    const counterEl = document.getElementById('counter-value');
+    const counterState = { base: 1200, display: 1200, multiplied: false };
+
+    function animateCounterTo(target) {
+      if (prefersReduced) {
+        counterState.display = target;
+        counterEl.textContent = `$${Math.round(target).toLocaleString()}`;
+        return;
+      }
+      if (window.gsap) {
+        window.gsap.to(counterState, {
+          display: target,
+          duration: 0.55,
+          ease: 'power2.out',
+          onUpdate: () => {
+            counterEl.textContent = `$${Math.round(counterState.display).toLocaleString()}`;
+          }
+        });
+      } else {
+        const start = counterState.display;
+        const startTime = performance.now();
+        const step = (now) => {
+          const p = Math.min(1, (now - startTime) / 450);
+          const eased = 1 - Math.pow(1 - p, 3);
+          counterState.display = start + (target - start) * eased;
+          counterEl.textContent = `$${Math.round(counterState.display).toLocaleString()}`;
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    }
+
+    proSwitch.addEventListener('click', () => {
+      counterState.multiplied = !counterState.multiplied;
+      proSwitch.setAttribute('aria-checked', String(counterState.multiplied));
+      toggleLabel.textContent = counterState.multiplied ? '2× Annual multiplier active' : 'Standard rate active';
+      springAnimate(switchThumb, { transform: counterState.multiplied ? 'translateX(22px)' : 'translateX(0px)' }, { duration: 0.26 });
+      animateCounterTo(counterState.base * (counterState.multiplied ? 2 : 1));
+    });
+
+    document.getElementById('counter-add').addEventListener('click', () => {
+      counterState.base += 250;
+      animateCounterTo(counterState.base * (counterState.multiplied ? 2 : 1));
+    });
+
+    document.getElementById('counter-rand').addEventListener('click', () => {
+      counterState.base = Math.floor(400 + Math.random() * 4500);
+      animateCounterTo(counterState.base * (counterState.multiplied ? 2 : 1));
+    });
+
+    // --- 5. Filter Tabs with Sliding Indicator + AutoAnimate List ---
+    const tabsBar = document.getElementById('tabs-bar');
+    const tabIndicator = document.getElementById('tab-indicator');
+    const tabBtns = Array.from(tabsBar.querySelectorAll('.tab-btn'));
+    const itemList = document.getElementById('item-list');
+
+    if (autoAnimateFn && !prefersReduced) {
+      autoAnimateFn(itemList, { duration: 240, easing: 'ease-out' });
+    }
+
+    let activeFilter = 'all';
+    let nextId = 4;
+    let items = [
+      { id: 1, title: 'Configure spring physics tokens', status: 'active', expanded: false, detail: 'Uses Motion spring(stiffness: 420, damping: 24) for tactile micro-interactions.' },
+      { id: 2, title: 'Replace native dialogs with Modal', status: 'done', expanded: false, detail: 'Zero native browser dialogs; backdrop blur + GSAP scale-in.' },
+      { id: 3, title: 'Verify AutoAnimate list transitions', status: 'active', expanded: false, detail: 'Adding, removing, or filtering rows animates via FLIP layout.' }
+    ];
+
+    function moveTabIndicator(btn, immediate = false) {
+      const target = {
+        width: `${btn.offsetWidth}px`,
+        transform: `translateX(${btn.offsetLeft - 4}px)`
+      };
+      if (immediate || prefersReduced) {
+        Object.assign(tabIndicator.style, target);
+      } else {
+        springAnimate(tabIndicator, target, { duration: 0.28 });
+      }
+    }
+
+    function createItemNode(item) {
+      const li = document.createElement('li');
+      li.className = 'list-item';
+      li.dataset.id = String(item.id);
+      li.dataset.expanded = String(item.expanded);
+      li.innerHTML = `
+        <div class="list-item-head">
+          <button type="button" class="list-item-title-btn" aria-expanded="${item.expanded}">
+            <span class="chevron" aria-hidden="true">▸</span>
+            <span>${item.title}</span>
+          </button>
+          <span class="status-pill ${item.status}">${item.status}</span>
+          <button type="button" class="icon-remove" aria-label="Remove item">×</button>
+        </div>
+        <div class="accordion-wrap">
+          <div class="accordion-inner">
+            <div class="accordion-content">${item.detail}</div>
+          </div>
+        </div>
+      `;
+
+      li.querySelector('.list-item-title-btn').addEventListener('click', () => {
+        item.expanded = !item.expanded;
+        li.dataset.expanded = String(item.expanded);
+        li.querySelector('.list-item-title-btn').setAttribute('aria-expanded', String(item.expanded));
+      });
+
+      li.querySelector('.icon-remove').addEventListener('click', () => {
+        items = items.filter((x) => x.id !== item.id);
+        // Single animation controller: let AutoAnimate handle the exit cleanly when active (zero GSAP+AutoAnimate double-restart!)
+        li.style.zIndex = '0';
+        li.style.pointerEvents = 'none';
+        if (autoAnimateFn && !prefersReduced) {
+          li.remove();
+        } else if (!prefersReduced && window.gsap) {
+          const curH = li.getBoundingClientRect().height;
+          window.gsap.fromTo(li, { height: curH, opacity: 1, overflow: 'hidden' }, {
+            height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0, marginBottom: 0, duration: 0.22, ease: 'power2.in',
+            onComplete: () => li.remove()
+          });
+        } else {
+          li.remove();
+        }
+      });
+
+      return li;
+    }
+
+    function renderItems() {
+      const visible = items.filter((it) => activeFilter === 'all' || it.status === activeFilter);
+      const visibleIds = new Set(visible.map((it) => String(it.id)));
+
+      // Remove items no longer matching the active filter
+      Array.from(itemList.children).forEach((child) => {
+        if (!visibleIds.has(child.dataset.id)) child.remove();
+      });
+
+      // Insert missing items in order so AutoAnimate FLIPs existing rows
+      visible.forEach((item, index) => {
+        let node = itemList.querySelector(`[data-id="${item.id}"]`);
+        if (!node) node = createItemNode(item);
+        const currentAtIdx = itemList.children[index];
+        if (currentAtIdx !== node) {
+          itemList.insertBefore(node, currentAtIdx || null);
+        }
+      });
+    }
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        tabBtns.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+        moveTabIndicator(btn);
+        renderItems();
+      });
+    });
+
+    document.getElementById('add-item-btn').addEventListener('click', () => {
+      const status = activeFilter === 'done' ? 'done' : 'active';
+      const item = {
+        id: nextId++,
+        title: `Animated task #${nextId - 1}`,
+        status,
+        expanded: false,
+        detail: 'Inserted dynamically; AutoAnimate shifts neighboring items smoothly.'
+      };
+      items.unshift(item);
+      renderItems();
+    });
+
+    // --- 7. Generalized Persistent Wizard + Typewriter + Surface Morph ---
+    const wizTitle = document.getElementById('wizard-step-title');
+    const wizDesc = document.getElementById('wizard-step-desc');
+    const wizExtraRow = document.getElementById('wizard-extra-row');
+    const wizDraftSlot = document.getElementById('wiz-draft-slot');
+    const wizNextBtn = document.getElementById('wiz-next');
+    const wizNextLabel = document.getElementById('wiz-next-label');
+    const wizBackBtn = document.getElementById('wiz-back');
+    const persistZoneBtn = document.getElementById('persist-zone-btn');
+    const persistZoneLabel = document.getElementById('persist-zone-label');
+    let wizardStep = 1;
+    let typeTimer = null;
+
+    function typewriterTo(el, targetText) {
+      clearInterval(typeTimer);
+      if (prefersReduced) { el.textContent = targetText; return; }
+      const steps = Math.max(4, Math.min(16, targetText.length));
+      let i = 0;
+      typeTimer = setInterval(() => {
+        i++;
+        el.textContent = targetText.slice(0, Math.ceil((i / steps) * targetText.length));
+        if (i >= steps) { clearInterval(typeTimer); el.textContent = targetText; }
+      }, 18);
+    }
+
+    function applyWizardStep(step) {
+      wizardStep = step;
+      if (step === 1) {
+        wizTitle.textContent = 'Paso 1: Configuración inicial';
+        wizDesc.textContent = 'Tres acciones visibles; al avanzar, “Guardar borrador” sale sin superponerse y “Siguiente” muta con Typewriter.';
+        wizDraftSlot.style.width = '142px';
+        wizDraftSlot.style.opacity = '1';
+        wizDraftSlot.style.marginRight = '0px';
+        wizExtraRow.style.height = '0px';
+        wizExtraRow.style.opacity = '0';
+        wizExtraRow.style.marginTop = '0px';
+        typewriterTo(wizNextLabel, 'Siguiente →');
+      } else {
+        wizTitle.textContent = 'Paso 2: Confirmación final';
+        wizDesc.textContent = 'Dos botones finales: “Atrás” permanece en su posición y el CTA principal cambia de texto sobre el mismo elemento.';
+        wizDraftSlot.style.width = '0px';
+        wizDraftSlot.style.opacity = '0';
+        wizDraftSlot.style.marginRight = '-10px';
+        wizExtraRow.style.height = '44px';
+        wizExtraRow.style.opacity = '1';
+        wizExtraRow.style.marginTop = '10px';
+        typewriterTo(wizNextLabel, 'Confirmar envío ✓');
+      }
+    }
+
+    wizNextBtn.addEventListener('click', () => {
+      applyWizardStep(wizardStep === 1 ? 2 : 1);
+    });
+    wizBackBtn.addEventListener('click', () => {
+      if (wizardStep !== 1) applyWizardStep(1);
+    });
+
+    let zoneCompact = false;
+    persistZoneBtn.addEventListener('click', () => {
+      zoneCompact = !zoneCompact;
+      persistZoneBtn.classList.toggle('compact', zoneCompact);
+      typewriterTo(
+        persistZoneLabel,
+        zoneCompact
+          ? 'Estado compacto: mismo objeto, mismo fondo y borde coherente'
+          : 'Click para cambiar de estado manteniendo el mismo objeto y estilo'
+      );
+    });
+
+    // Initial render & tab indicator measurement
+    renderItems();
+    requestAnimationFrame(() => moveTabIndicator(tabBtns[0], true));
+    window.addEventListener('resize', () => {
+      const current = tabBtns.find((b) => b.getAttribute('aria-selected') === 'true') || tabBtns[0];
+      moveTabIndicator(current, true);
+    });
+  </script>
+</body>
+</html>

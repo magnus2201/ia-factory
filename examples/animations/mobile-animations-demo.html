@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>Mobile Touch &amp; Spring Animations Demo — IA Factory</title>
+  <style>
+    :root {
+      /* Required IA Factory Design Tokens */
+      --primary-light: #818cf8;
+      --primary-base: #6366f1;
+      --primary-dark: #4338ca;
+
+      --secondary-light: #38bdf8;
+      --secondary-base: #0ea5e9;
+      --secondary-dark: #0369a1;
+
+      --surface-bg: #0b1120;
+      --surface-card: #131c31;
+      --text-main: #f8fafc;
+
+      /* Supporting Semantic Tokens */
+      --surface-elevated: #1b2742;
+      --surface-track: #0f172a;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+
+      --destructive-light: #f87171;
+      --destructive-base: #ef4444;
+      --destructive-dark: #b91c1c;
+
+      --success-base: #10b981;
+      --success-dark: #047857;
+
+      /* Spring & Continuity Curves */
+      --spring-snappy: cubic-bezier(0.22, 1.28, 0.36, 1);
+      --spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+      /* Safe Area Insets */
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--surface-bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      overscroll-behavior-y: contain;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Mobile-first App Shell */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(108px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .app-header {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 4px 4px;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      background: rgba(99, 102, 241, 0.16);
+      color: var(--primary-light);
+      border: 1px solid rgba(129, 140, 248, 0.28);
+    }
+
+    .engine-status {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success-base);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.65);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* Card Container */
+    .card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: rgba(99, 102, 241, 0.18);
+      color: var(--primary-light);
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .card-hint {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* 44px+ Touch Target Baseline */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button:focus-visible {
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.55);
+    }
+
+    /* 1. Touch-Press Spring Buttons */
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .spring-btn {
+      position: relative;
+      min-height: 48px;
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      overflow: hidden;
+      transition: background-color 150ms ease, box-shadow 200ms ease;
+      will-change: transform;
+    }
+
+    .spring-btn--primary {
+      background: linear-gradient(135deg, var(--primary-base), var(--primary-dark));
+      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
+    }
+
+    .spring-btn--secondary {
+      background: var(--surface-elevated);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--secondary-light);
+    }
+
+    .spring-btn--destructive {
+      background: linear-gradient(135deg, var(--destructive-base), var(--destructive-dark));
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-pill-count {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.35);
+      color: #fff;
+      min-width: 28px;
+      text-align: center;
+      transition: transform 220ms var(--spring-snappy);
+    }
+
+    .ripple-ring {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.28);
+      pointer-events: none;
+      transform: scale(0);
+      opacity: 0.7;
+    }
+
+    /* 2. Swipe-to-Confirm & Swipe-to-Delete */
+    .swipe-track {
+      position: relative;
+      height: 56px;
+      border-radius: 999px;
+      background: var(--surface-track);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .swipe-fill {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.22), rgba(16, 185, 129, 0.42));
+      pointer-events: none;
+    }
+
+    .swipe-label {
+      position: relative;
+      z-index: 1;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      pointer-events: none;
+      transition: opacity 180ms ease, color 200ms ease;
+    }
+
+    .swipe-thumb {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--primary-base);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+      cursor: grab;
+      touch-action: none;
+      will-change: transform;
+    }
+
+    .swipe-thumb:active {
+      cursor: grabbing;
+    }
+
+    .swipe-track.is-confirmed {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .swipe-track.is-confirmed .swipe-label {
+      color: #6ee7b7;
+    }
+
+    .swipe-track.is-confirmed .swipe-thumb {
+      background: var(--success-base);
+    }
+
+    /* Swipe-to-Delete Row */
+    .swipe-delete-wrapper {
+      display: grid;
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition: grid-template-rows 280ms var(--spring-smooth), opacity 220ms ease, margin 280ms ease;
+    }
+
+    .swipe-delete-wrapper.is-deleted {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .swipe-delete-inner {
+      overflow: hidden;
+    }
+
+    .swipe-delete-container {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      background: linear-gradient(90deg, var(--destructive-dark), var(--destructive-base));
+      min-height: 60px;
+    }
+
+    .swipe-delete-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 20px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      gap: 8px;
+    }
+
+    .swipe-delete-fg {
+      position: relative;
+      z-index: 2;
+      min-height: 60px;
+      padding: 12px 16px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      touch-action: pan-y;
+      cursor: grab;
+      will-change: transform;
+    }
+
+    .swipe-delete-fg:active {
+      cursor: grabbing;
+    }
+
+    .mini-reset-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background-color 150ms ease, transform 180ms var(--spring-snappy);
+    }
+
+    .mini-reset-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 3. Bottom Sheet Drawer */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms var(--ease-out);
+    }
+
+    .sheet-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bottom-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      margin: 0 auto;
+      max-width: 480px;
+      background: var(--surface-card);
+      border-top: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 24px 24px 0 0;
+      padding: 0 20px calc(24px + var(--safe-bottom));
+      z-index: 100;
+      box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.5);
+      transform: translateY(105%);
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .bottom-sheet.is-open {
+      pointer-events: auto;
+    }
+
+    .sheet-handle-area {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .sheet-handle-bar {
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.45);
+    }
+
+    .sheet-body {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sheet-option {
+      min-height: 48px;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--surface-elevated);
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color 150ms ease, transform 180ms var(--spring-snappy);
+    }
+
+    .sheet-option:active {
+      transform: scale(0.98);
+      background: rgba(99, 102, 241, 0.22);
+    }
+
+    /* 4. FAB Speed-Dial */
+    .fab-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.45);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .fab-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .fab-container {
+      position: fixed;
+      right: calc(18px + var(--safe-right));
+      bottom: calc(20px + var(--safe-bottom));
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .fab-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .fab-action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(16px) scale(0.85);
+      pointer-events: none;
+    }
+
+    .fab-container.is-open .fab-action-row {
+      pointer-events: auto;
+    }
+
+    .fab-label {
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    .fab-mini-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--surface-elevated);
+      border: 1px solid rgba(129, 140, 248, 0.38);
+      color: var(--primary-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      transition: transform 180ms var(--spring-snappy), background-color 150ms ease;
+    }
+
+    .fab-mini-btn:active {
+      transform: scale(0.92);
+    }
+
+    .fab-main-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary-base), var(--primary-dark));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 26px rgba(99, 102, 241, 0.48);
+      pointer-events: auto;
+      will-change: transform;
+    }
+
+    .fab-plus-icon {
+      transition: transform 260ms var(--spring-snappy);
+    }
+
+    .fab-container.is-open .fab-plus-icon {
+      transform: rotate(45deg);
+    }
+
+    /* 5. Mobile Segmented Control + Haptic Visual Feedback */
+    .segmented-control {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--surface-track);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .segmented-pill {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      height: calc(100% - 8px);
+      border-radius: 10px;
+      background: var(--primary-base);
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+      pointer-events: none;
+      will-change: transform, width;
+    }
+
+    .segment-btn {
+      position: relative;
+      z-index: 1;
+      min-height: 44px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 10px;
+      transition: color 180ms ease;
+    }
+
+    .segment-btn[aria-selected="true"] {
+      color: #fff;
+    }
+
+    .haptic-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--surface-track);
+      border: 1px solid var(--border-subtle);
+      font-size: 13px;
+    }
+
+    .haptic-pulse-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--secondary-base);
+      box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
+    }
+
+    /* 6. Toggleable Native Mobile Libraries Reference Section */
+    .ref-toggle-btn {
+      min-height: 48px;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color 150ms ease, transform 180ms var(--spring-snappy);
+    }
+
+    .ref-toggle-btn:active {
+      transform: scale(0.98);
+    }
+
+    .ref-chevron {
+      transition: transform 280ms var(--spring-smooth);
+    }
+
+    .ref-toggle-btn[aria-expanded="true"] .ref-chevron {
+      transform: rotate(180deg);
+    }
+
+    .ref-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 320ms var(--spring-smooth), opacity 240ms ease;
+    }
+
+    .ref-collapse.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .ref-collapse-inner {
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lib-card {
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface-track);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .lib-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lib-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--secondary-light);
+    }
+
+    .lib-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--secondary-light);
+    }
+
+    .lib-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .lib-compare {
+      font-size: 12px;
+      color: var(--text-main);
+      padding-top: 4px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.18);
+    }
+
+    /* Non-blocking Toast Feedback Pill */
+    .toast-pill {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -24px) scale(0.94);
+      opacity: 0;
+      z-index: 120;
+      max-width: calc(100vw - 32px);
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(19, 28, 49, 0.94);
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Live Non-Blocking Feedback Toast -->
+  <div id="toast-pill" class="toast-pill" role="status" aria-live="polite"></div>
+
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="badge-row">
+        <span class="pill-badge">Mobile Touch &amp; Springs</span>
+        <span class="engine-status" id="engine-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="engine-label">Loading Motion...</span>
+        </span>
+      </div>
+      <h1>Mobile Interactions Lab</h1>
+      <p class="subtitle">
+        Pointer Events, 44px+ touch targets, spring physics &amp; safe-area layout. Tap, drag, and swipe below.
+      </p>
+    </header>
+
+    <!-- 1. Touch-Press Spring Buttons -->
+    <section class="card" aria-labelledby="sec-buttons">
+      <div class="card-header">
+        <h2 class="card-title" id="sec-buttons"><span class="step-num">1</span>Touch-Press Spring Buttons</h2>
+      </div>
+      <p class="card-hint">Press &amp; hold or tap to feel spring scale compression and release overshoot.</p>
+      <div class="btn-stack">
+        <button type="button" class="spring-btn spring-btn--primary" data-spring-btn data-label="Primary Action">
+          <span>Continue Checkout</span>
+          <span class="btn-pill-count" data-count="0">0</span>
+        </button>
+        <button type="button" class="spring-btn spring-btn--secondary" data-spring-btn data-label="Secondary Action">
+          <span>Save for Later</span>
+          <span class="btn-pill-count" data-count="0">0</span>
+        </button>
+        <button type="button" class="spring-btn spring-btn--destructive" data-spring-btn data-label="Destructive Action">
+          <span>Revoke Session</span>
+          <span class="btn-pill-count" data-count="0">0</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Swipe-to-Confirm & Swipe-to-Delete -->
+    <section class="card" aria-labelledby="sec-swipe">
+      <div class="card-header">
+        <h2 class="card-title" id="sec-swipe"><span class="step-num">2</span>Swipe-to-Confirm &amp; Swipe-to-Delete</h2>
+        <button type="button" class="mini-reset-btn" id="reset-swipes-btn">Reset</button>
+      </div>
+      <p class="card-hint">Drag the thumb right (&ge; 78%) to confirm, or swipe the card left to delete. Releases early snap back with spring physics.</p>
+
+      <!-- Swipe-to-Confirm -->
+      <div class="swipe-track" id="swipe-confirm-track" role="slider" aria-label="Swipe to confirm payment" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="swipe-fill" id="swipe-confirm-fill"></div>
+        <span class="swipe-label" id="swipe-confirm-label">Swipe right to confirm &rarr;</span>
+        <div class="swipe-thumb" id="swipe-confirm-thumb" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Swipe-to-Delete -->
+      <div class="swipe-delete-wrapper" id="swipe-delete-wrapper">
+        <div class="swipe-delete-inner">
+          <div class="swipe-delete-container">
+            <div class="swipe-delete-bg" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+              </svg>
+              <span>Release to Delete</span>
+            </div>
+            <div class="swipe-delete-fg" id="swipe-delete-fg">
+              <div>
+                <div style="font-size: 14px; font-weight: 600;">Draft Invoice #4092</div>
+                <div style="font-size: 12px; color: var(--text-muted);">&larr; Swipe left to delete item</div>
+              </div>
+              <span class="pill-badge">$128.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Bottom Sheet Drawer -->
+    <section class="card" aria-labelledby="sec-sheet">
+      <div class="card-header">
+        <h2 class="card-title" id="sec-sheet"><span class="step-num">3</span>Bottom Sheet Drawer</h2>
+      </div>
+      <p class="card-hint">Opens with spring slide-up &amp; backdrop fade. Drag the top handle downward to dismiss.</p>
+      <button type="button" class="spring-btn spring-btn--secondary" id="open-sheet-btn" data-spring-btn data-silent="true">
+        <span>Open Share Sheet</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+      </button>
+    </section>
+
+    <!-- 4. FAB Speed-Dial Info Card -->
+    <section class="card" aria-labelledby="sec-fab">
+      <div class="card-header">
+        <h2 class="card-title" id="sec-fab"><span class="step-num">4</span>FAB Speed-Dial</h2>
+        <span class="pill-badge">Bottom-Right</span>
+      </div>
+      <p class="card-hint">Tap the floating <strong>+</strong> button in the bottom-right corner to expand 3 staggered quick actions.</p>
+    </section>
+
+    <!-- 5. Mobile Segmented Control + Haptic Visual Feedback -->
+    <section class="card" aria-labelledby="sec-segmented">
+      <div class="card-header">
+        <h2 class="card-title" id="sec-segmented"><span class="step-num">5</span>Segmented Control &amp; Haptics</h2>
+      </div>
+      <p class="card-hint">Sliding spring pill with simulated haptic pulse &amp; optional <code>navigator.vibrate</code>.</p>
+      <div class="segmented-control" id="segmented-control" role="tablist" aria-label="View mode">
+        <div class="segmented-pill" id="segmented-pill" aria-hidden="true"></div>
+        <button type="button" class="segment-btn" role="tab" aria-selected="true" data-index="0">Daily</button>
+        <button type="button" class="segment-btn" role="tab" aria-selected="false" data-index="1">Weekly</button>
+        <button type="button" class="segment-btn" role="tab" aria-selected="false" data-index="2">Monthly</button>
+      </div>
+      <div class="haptic-bar">
+        <span id="segment-status">Active: <strong>Daily</strong></span>
+        <span style="display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted);">
+          <span>Haptic Pulse</span>
+          <span class="haptic-pulse-dot" id="haptic-dot" aria-hidden="true"></span>
+        </span>
+      </div>
+    </section>
+
+    <!-- 6. Toggleable Native Mobile Libraries Reference -->
+    <section class="card" aria-labelledby="sec-native">
+      <h2 class="card-title" id="sec-native" style="display:none;">Native Mobile Libraries Reference</h2>
+      <button type="button" class="ref-toggle-btn" id="native-ref-toggle" aria-expanded="false" aria-controls="native-ref-panel">
+        <span>Native Mobile Libraries (React Native / Expo)</span>
+        <svg class="ref-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+
+      <div class="ref-collapse" id="native-ref-panel">
+        <div class="ref-collapse-inner">
+          <p class="card-hint" style="margin-top: 4px;">
+            HTML5/Web mobile pages animate the DOM via Pointer Events, CSS Springs, and Motion (WAAPI). Native React Native / Expo apps bypass the JS thread so gestures stay at 60&ndash;120 FPS even under heavy JS load:
+          </p>
+
+          <div class="lib-card">
+            <div class="lib-header">
+              <span class="lib-name">react-native-reanimated</span>
+              <span class="lib-tag">UI Thread Worklets</span>
+            </div>
+            <p class="lib-desc">Runs <code>useSharedValue</code> &amp; <code>withSpring</code> directly on the native UI thread without crossing the JS bridge every frame.</p>
+            <div class="lib-compare"><strong>Web equivalent:</strong> Motion (<code>animate</code> / WAAPI) &amp; CSS <code>transform</code></div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-header">
+              <span class="lib-name">react-native-gesture-handler</span>
+              <span class="lib-tag">Native Gesture Arena</span>
+            </div>
+            <p class="lib-desc">Uses OS-native pan/tap/pinch recognizers (<code>Gesture.Pan()</code>) instead of browser DOM touch/pointer bubbling.</p>
+            <div class="lib-compare"><strong>Web equivalent:</strong> Pointer Events (<code>pointerdown/move/up</code> + <code>touch-action</code>)</div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-header">
+              <span class="lib-name">moti</span>
+              <span class="lib-tag">Declarative Springs</span>
+            </div>
+            <p class="lib-desc">Framer Motion-style <code>&lt;MotiView from / animate /&gt;</code> and <code>AnimatePresence</code> powered under the hood by Reanimated.</p>
+            <div class="lib-compare"><strong>Web equivalent:</strong> Framer Motion / Motion One</div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-header">
+              <span class="lib-name">expo-haptics</span>
+              <span class="lib-tag">Taptic Engine</span>
+            </div>
+            <p class="lib-desc">Triggers real iOS Taptic Engine &amp; Android vibrator waveforms (<code>impactAsync</code>, <code>notificationAsync</code>).</p>
+            <div class="lib-compare"><strong>Web equivalent:</strong> <code>navigator.vibrate()</code> (Android only; unsupported on iOS Safari)</div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-header">
+              <span class="lib-name">lottie-react-native</span>
+              <span class="lib-tag">Native Vector</span>
+            </div>
+            <p class="lib-desc">Renders After Effects JSON animations natively via CoreAnimation / Android Canvas.</p>
+            <div class="lib-compare"><strong>Web equivalent:</strong> <code>lottie-web</code> / SVG + CSS</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Sheet Backdrop & Drawer -->
+  <div class="sheet-backdrop" id="sheet-backdrop" aria-hidden="true"></div>
+  <aside class="bottom-sheet" id="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-handle-area" id="sheet-handle" aria-label="Drag down to close sheet">
+      <div class="sheet-handle-bar"></div>
+    </div>
+    <div class="sheet-body">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <h3 id="sheet-title" style="margin:0; font-size:18px;">Share &amp; Export</h3>
+        <button type="button" class="mini-reset-btn" id="close-sheet-btn">Close</button>
+      </div>
+      <p class="card-hint">Drag the handle above downward past 100px or tap the backdrop to dismiss.</p>
+      <button type="button" class="sheet-option" data-sheet-action="Copied Share Link">
+        <span>Copy Share Link</span>
+        <span style="color: var(--secondary-light); font-size: 13px;">Tap</span>
+      </button>
+      <button type="button" class="sheet-option" data-sheet-action="Exported PDF Summary">
+        <span>Export as PDF</span>
+        <span style="color: var(--secondary-light); font-size: 13px;">Tap</span>
+      </button>
+      <button type="button" class="sheet-option" data-sheet-action="Sent to Team Channel">
+        <span>Send to Team</span>
+        <span style="color: var(--secondary-light); font-size: 13px;">Tap</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- FAB Speed-Dial Backdrop & Container -->
+  <div class="fab-backdrop" id="fab-backdrop" aria-hidden="true"></div>
+  <div class="fab-container" id="fab-container">
+    <div class="fab-actions" id="fab-actions" aria-hidden="true">
+      <div class="fab-action-row" data-fab-row>
+        <span class="fab-label">New Task</span>
+        <button type="button" class="fab-mini-btn" data-fab-action="New Task Created" aria-label="New Task">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="fab-action-row" data-fab-row>
+        <span class="fab-label">Voice Note</span>
+        <button type="button" class="fab-mini-btn" data-fab-action="Voice Note Started" aria-label="Voice Note">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="fab-action-row" data-fab-row>
+        <span class="fab-label">Scan Receipt</span>
+        <button type="button" class="fab-mini-btn" data-fab-action="Camera Scanner Ready" aria-label="Scan Receipt">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <button type="button" class="fab-main-btn" id="fab-main-btn" aria-expanded="false" aria-label="Toggle quick actions">
+      <svg class="fab-plus-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+  </div>
+
+  <script type="module">
+    // Load Motion (WAAPI + Spring) from jsDelivr with graceful WAAPI fallback if offline
+    let motionAnimate = null;
+    let motionSpring = null;
+
+    const engineLabel = document.getElementById("engine-label");
+    try {
+      const mod = await import("https://cdn.jsdelivr.net/npm/motion@11.11.13/+esm");
+      motionAnimate = mod.animate;
+      motionSpring = mod.spring;
+      engineLabel.textContent = "Motion v11 Spring + Pointer Events";
+    } catch {
+      engineLabel.textContent = "WAAPI Spring Fallback + Pointer Events";
+    }
+
+    const activeWaapiAnims = new WeakMap();
+
+    function cancelElementAnim(el) {
+      const prev = activeWaapiAnims.get(el);
+      if (prev) {
+        try {
+          if (typeof prev.commitStyles === "function") prev.commitStyles();
+        } catch (_) {}
+        try {
+          if (typeof prev.cancel === "function") prev.cancel();
+        } catch (_) {}
+        activeWaapiAnims.delete(el);
+      }
+    }
+
+    function runSpring(el, keyframes, opts = {}) {
+      const stiffness = opts.stiffness ?? 420;
+      const damping = opts.damping ?? 26;
+      const duration = opts.duration ?? 0.36;
+      const delay = opts.delay ?? 0;
+      const easing = opts.easing || "cubic-bezier(0.22, 1.28, 0.36, 1)";
+
+      cancelElementAnim(el);
+
+      const hasRawTransform = Object.prototype.hasOwnProperty.call(keyframes, "transform");
+      if (motionAnimate && !hasRawTransform && !opts.easing) {
+        try {
+          const ctrl = motionAnimate(el, keyframes, {
+            type: "spring",
+            stiffness,
+            damping,
+            duration,
+            delay
+          });
+          activeWaapiAnims.set(el, ctrl);
+          return ctrl;
+        } catch (_) {}
+      }
+
+      const anim = el.animate(keyframes, {
+        duration: duration * 1000,
+        delay: delay * 1000,
+        easing,
+        fill: "forwards"
+      });
+      activeWaapiAnims.set(el, anim);
+      anim.onfinish = () => {
+        if (activeWaapiAnims.get(el) === anim) {
+          try {
+            if (typeof anim.commitStyles === "function") anim.commitStyles();
+          } catch (_) {}
+          try { anim.cancel(); } catch (_) {}
+          activeWaapiAnims.delete(el);
+        }
+      };
+      return anim;
+    }
+
+    function triggerHaptic(ms = 10) {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate(ms);
+      }
+    }
+
+    // Non-blocking Toast Pill
+    const toastEl = document.getElementById("toast-pill");
+    let toastTimer = null;
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      clearTimeout(toastTimer);
+      runSpring(toastEl, {
+        opacity: [0, 1],
+        transform: ["translate(-50%, -18px) scale(0.92)", "translate(-50%, 0px) scale(1)"]
+      }, { stiffness: 460, damping: 28, duration: 0.32 });
+
+      toastTimer = setTimeout(() => {
+        runSpring(toastEl, {
+          opacity: [1, 0],
+          transform: ["translate(-50%, 0px) scale(1)", "translate(-50%, -14px) scale(0.95)"]
+        }, { stiffness: 360, damping: 30, duration: 0.24 });
+      }, 2200);
+    }
+
+    // 1. Touch-Press Spring Buttons
+    document.querySelectorAll("[data-spring-btn]").forEach((btn) => {
+      let pressed = false;
+
+      const pressIn = (e) => {
+        pressed = true;
+        runSpring(btn, { transform: "scale(0.95)" }, { stiffness: 520, damping: 32, duration: 0.18 });
+
+        // Visual touch ripple
+        const rect = btn.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height) * 1.4;
+        const x = (e.clientX ? e.clientX - rect.left : rect.width / 2) - size / 2;
+        const y = (e.clientY ? e.clientY - rect.top : rect.height / 2) - size / 2;
+        const ring = document.createElement("span");
+        ring.className = "ripple-ring";
+        ring.style.width = `${size}px`;
+        ring.style.height = `${size}px`;
+        ring.style.left = `${x}px`;
+        ring.style.top = `${y}px`;
+        btn.appendChild(ring);
+        ring.animate(
+          [
+            { transform: "scale(0)", opacity: 0.45 },
+            { transform: "scale(1)", opacity: 0 }
+          ],
+          { duration: 420, easing: "ease-out", fill: "forwards" }
+        ).onfinish = () => ring.remove();
+      };
+
+      const pressOut = (activate) => {
+        if (!pressed) return;
+        pressed = false;
+        runSpring(btn, { transform: ["scale(0.95)", "scale(1.015)", "scale(1)"] }, { stiffness: 460, damping: 20, duration: 0.38 });
+        if (activate && !btn.dataset.silent) {
+          triggerHaptic(12);
+          const countEl = btn.querySelector("[data-count]");
+          if (countEl) {
+            const next = Number(countEl.dataset.count) + 1;
+            countEl.dataset.count = String(next);
+            countEl.textContent = String(next);
+            runSpring(countEl, { transform: ["scale(1.3)", "scale(1)"] }, { stiffness: 500, damping: 22, duration: 0.3 });
+          }
+          showToast(`${btn.dataset.label} triggered`);
+        }
+      };
+
+      btn.addEventListener("pointerdown", pressIn);
+      btn.addEventListener("pointerup", () => pressOut(true));
+      btn.addEventListener("pointercancel", () => pressOut(false));
+      btn.addEventListener("pointerleave", () => pressOut(false));
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          pressed = true;
+          pressOut(true);
+        }
+      });
+    });
+
+    // 2A. Swipe-to-Confirm
+    const confirmTrack = document.getElementById("swipe-confirm-track");
+    const confirmThumb = document.getElementById("swipe-confirm-thumb");
+    const confirmFill = document.getElementById("swipe-confirm-fill");
+    const confirmLabel = document.getElementById("swipe-confirm-label");
+
+    let confirmDragging = false;
+    let confirmConfirmed = false;
+    let confirmStartX = 0;
+    let confirmCurrentX = 0;
+
+    function getConfirmMaxX() {
+      return Math.max(0, confirmTrack.clientWidth - confirmThumb.offsetWidth - 8);
+    }
+
+    function updateConfirmVisual(x) {
+      const maxX = getConfirmMaxX();
+      const clamped = Math.max(0, Math.min(x, maxX));
+      const ratio = maxX > 0 ? clamped / maxX : 0;
+      confirmCurrentX = clamped;
+      confirmThumb.style.transform = `translateX(${clamped}px)`;
+      confirmFill.style.transform = `scaleX(${ratio})`;
+      confirmLabel.style.opacity = String(Math.max(0.15, 1 - ratio * 1.1));
+      confirmTrack.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+    }
+
+    confirmThumb.addEventListener("pointerdown", (e) => {
+      if (confirmConfirmed) return;
+      confirmDragging = true;
+      confirmStartX = e.clientX - confirmCurrentX;
+      confirmThumb.setPointerCapture(e.pointerId);
+    });
+
+    confirmThumb.addEventListener("pointermove", (e) => {
+      if (!confirmDragging) return;
+      updateConfirmVisual(e.clientX - confirmStartX);
+    });
+
+    function finishConfirmDrag() {
+      if (!confirmDragging) return;
+      confirmDragging = false;
+      const maxX = getConfirmMaxX();
+      const ratio = maxX > 0 ? confirmCurrentX / maxX : 0;
+
+      if (ratio >= 0.78) {
+        confirmConfirmed = true;
+        confirmTrack.classList.add("is-confirmed");
+        confirmLabel.textContent = "Confirmed!";
+        confirmLabel.style.opacity = "1";
+        confirmFill.style.transform = "scaleX(1)";
+        confirmTrack.setAttribute("aria-valuenow", "100");
+        confirmThumb.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        runSpring(confirmThumb, { transform: `translateX(${maxX}px) scale(1)` }, { stiffness: 420, damping: 24, duration: 0.34 });
+        confirmCurrentX = maxX;
+        triggerHaptic(18);
+        showToast("Payment confirmed via swipe");
+      } else {
+        // Spring snapback to 0
+        const fromX = confirmCurrentX;
+        confirmCurrentX = 0;
+        confirmFill.style.transform = "scaleX(0)";
+        confirmLabel.style.opacity = "1";
+        confirmTrack.setAttribute("aria-valuenow", "0");
+        runSpring(confirmThumb, { transform: [`translateX(${fromX}px)`, "translateX(0px)"] }, { stiffness: 460, damping: 22, duration: 0.42 });
+      }
+    }
+
+    confirmThumb.addEventListener("pointerup", finishConfirmDrag);
+    confirmThumb.addEventListener("pointercancel", finishConfirmDrag);
+
+    // 2B. Swipe-to-Delete Row
+    const deleteWrapper = document.getElementById("swipe-delete-wrapper");
+    const deleteFg = document.getElementById("swipe-delete-fg");
+    let delDragging = false;
+    let delStartX = 0;
+    let delCurrentX = 0;
+
+    deleteFg.addEventListener("pointerdown", (e) => {
+      delDragging = true;
+      delStartX = e.clientX;
+      deleteFg.setPointerCapture(e.pointerId);
+    });
+
+    deleteFg.addEventListener("pointermove", (e) => {
+      if (!delDragging) return;
+      const dx = Math.min(0, e.clientX - delStartX);
+      delCurrentX = dx;
+      deleteFg.style.transform = `translateX(${dx}px)`;
+    });
+
+    function finishDeleteDrag() {
+      if (!delDragging) return;
+      delDragging = false;
+      if (delCurrentX <= -110) {
+        runSpring(deleteFg, { transform: `translateX(-${deleteFg.offsetWidth + 24}px)` }, { stiffness: 360, damping: 30, duration: 0.25 });
+        deleteWrapper.classList.add("is-deleted");
+        triggerHaptic(15);
+        showToast("Invoice deleted (tap Reset to restore)");
+      } else {
+        const fromX = delCurrentX;
+        delCurrentX = 0;
+        runSpring(deleteFg, { transform: [`translateX(${fromX}px)`, "translateX(0px)"] }, { stiffness: 460, damping: 24, duration: 0.38 });
+      }
+    }
+
+    deleteFg.addEventListener("pointerup", finishDeleteDrag);
+    deleteFg.addEventListener("pointercancel", finishDeleteDrag);
+
+    // Reset both Swipe Demos
+    document.getElementById("reset-swipes-btn").addEventListener("click", () => {
+      confirmConfirmed = false;
+      confirmCurrentX = 0;
+      confirmTrack.classList.remove("is-confirmed");
+      confirmLabel.textContent = "Swipe right to confirm \u2192";
+      confirmLabel.style.opacity = "1";
+      confirmFill.style.transform = "scaleX(0)";
+      confirmTrack.setAttribute("aria-valuenow", "0");
+      confirmThumb.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+      runSpring(confirmThumb, { transform: "translateX(0px)" }, { stiffness: 420, damping: 26, duration: 0.32 });
+
+      delCurrentX = 0;
+      deleteWrapper.classList.remove("is-deleted");
+      runSpring(deleteFg, { transform: "translateX(0px)" }, { stiffness: 420, damping: 26, duration: 0.32 });
+      showToast("Swipe demos reset");
+    });
+
+    // 3. Bottom Sheet Drawer with Drag-to-Dismiss
+    const sheetBackdrop = document.getElementById("sheet-backdrop");
+    const bottomSheet = document.getElementById("bottom-sheet");
+    const sheetHandle = document.getElementById("sheet-handle");
+    let sheetOpen = false;
+    let sheetDragging = false;
+    let sheetStartY = 0;
+    let sheetDragY = 0;
+
+    function openSheet() {
+      sheetOpen = true;
+      sheetDragY = 0;
+      sheetBackdrop.classList.add("is-open");
+      bottomSheet.classList.add("is-open");
+      runSpring(bottomSheet, { transform: ["translateY(105%)", "translateY(0px)"] }, { duration: 0.36, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      triggerHaptic(8);
+    }
+
+    function closeSheet() {
+      sheetOpen = false;
+      const startY = sheetDragY > 0 ? `${sheetDragY}px` : "0px";
+      sheetDragY = 0;
+      sheetBackdrop.classList.remove("is-open");
+      bottomSheet.classList.remove("is-open");
+      runSpring(bottomSheet, { transform: [`translateY(${startY})`, "translateY(105%)"] }, { duration: 0.28, easing: "cubic-bezier(0.32, 0, 0.67, 0)" });
+    }
+
+    document.getElementById("open-sheet-btn").addEventListener("click", openSheet);
+    document.getElementById("close-sheet-btn").addEventListener("click", closeSheet);
+    sheetBackdrop.addEventListener("click", closeSheet);
+
+    bottomSheet.querySelectorAll("[data-sheet-action]").forEach((opt) => {
+      opt.addEventListener("click", () => {
+        triggerHaptic(10);
+        showToast(opt.dataset.sheetAction);
+        closeSheet();
+      });
+    });
+
+    sheetHandle.addEventListener("pointerdown", (e) => {
+      if (!sheetOpen) return;
+      cancelElementAnim(bottomSheet);
+      sheetDragging = true;
+      sheetStartY = e.clientY;
+      sheetDragY = 0;
+      sheetHandle.setPointerCapture(e.pointerId);
+    });
+
+    sheetHandle.addEventListener("pointermove", (e) => {
+      if (!sheetDragging) return;
+      const rawDy = e.clientY - sheetStartY;
+      // Rubber-band resistance when dragging upward
+      sheetDragY = rawDy < 0 ? rawDy * 0.2 : rawDy;
+      bottomSheet.style.transform = `translateY(${sheetDragY}px)`;
+      const fadeRatio = Math.max(0.15, 1 - Math.max(0, sheetDragY) / 280);
+      sheetBackdrop.style.opacity = String(fadeRatio);
+    });
+
+    function finishSheetDrag() {
+      if (!sheetDragging) return;
+      sheetDragging = false;
+      sheetBackdrop.style.opacity = "";
+      if (sheetDragY > 100) {
+        closeSheet();
+      } else {
+        runSpring(bottomSheet, { transform: [`translateY(${sheetDragY}px)`, "translateY(0px)"] }, { stiffness: 440, damping: 28, duration: 0.36 });
+      }
+    }
+
+    sheetHandle.addEventListener("pointerup", finishSheetDrag);
+    sheetHandle.addEventListener("pointercancel", finishSheetDrag);
+
+    // 4. FAB Speed-Dial (3 staggered actions)
+    const fabContainer = document.getElementById("fab-container");
+    const fabBackdrop = document.getElementById("fab-backdrop");
+    const fabMainBtn = document.getElementById("fab-main-btn");
+    const fabActions = document.getElementById("fab-actions");
+    const fabRows = Array.from(document.querySelectorAll("[data-fab-row]"));
+    let fabOpen = false;
+
+    function setFabOpen(next) {
+      fabOpen = next;
+      fabContainer.classList.toggle("is-open", fabOpen);
+      fabBackdrop.classList.toggle("is-open", fabOpen);
+      fabMainBtn.setAttribute("aria-expanded", String(fabOpen));
+      fabActions.setAttribute("aria-hidden", String(!fabOpen));
+
+      runSpring(fabMainBtn, { transform: fabOpen ? ["scale(0.92)", "scale(1)"] : ["scale(0.94)", "scale(1)"] }, { stiffness: 480, damping: 22, duration: 0.34 });
+
+      fabRows.forEach((row, idx) => {
+        const staggerIdx = fabOpen ? fabRows.length - 1 - idx : idx;
+        if (fabOpen) {
+          runSpring(row, {
+            opacity: [0, 1],
+            transform: ["translateY(18px) scale(0.82)", "translateY(0px) scale(1)"]
+          }, { stiffness: 440, damping: 24, duration: 0.34, delay: staggerIdx * 0.045 });
+        } else {
+          runSpring(row, {
+            opacity: 0,
+            transform: "translateY(14px) scale(0.84)"
+          }, { stiffness: 420, damping: 32, duration: 0.22, delay: staggerIdx * 0.025 });
+        }
+      });
+      triggerHaptic(10);
+    }
+
+    fabMainBtn.addEventListener("click", () => setFabOpen(!fabOpen));
+    fabBackdrop.addEventListener("click", () => setFabOpen(false));
+
+    document.querySelectorAll("[data-fab-action]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        showToast(btn.dataset.fabAction);
+        setFabOpen(false);
+      });
+    });
+
+    // 5. Segmented Control + Sliding Pill + Haptic Visual Feedback
+    const segControl = document.getElementById("segmented-control");
+    const segPill = document.getElementById("segmented-pill");
+    const segButtons = Array.from(segControl.querySelectorAll(".segment-btn"));
+    const segStatus = document.getElementById("segment-status");
+    const hapticDot = document.getElementById("haptic-dot");
+
+    function movePill(index, animateMotion = true) {
+      const targetBtn = segButtons[index];
+      const left = targetBtn.offsetLeft - 4;
+      const width = targetBtn.offsetWidth;
+      segPill.style.width = `${width}px`;
+
+      if (animateMotion) {
+        runSpring(segPill, { transform: [`translateX(${left}px) scaleX(1.06)`, `translateX(${left}px) scaleX(1)`] }, { stiffness: 480, damping: 26, duration: 0.36 });
+        hapticDot.animate(
+          [
+            { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(56, 189, 248, 0.75)" },
+            { transform: "scale(1.45)", boxShadow: "0 0 0 12px rgba(56, 189, 248, 0)" },
+            { transform: "scale(1)", boxShadow: "0 0 0 0 rgba(56, 189, 248, 0)" }
+          ],
+          { duration: 380, easing: "ease-out" }
+        );
+      } else {
+        segPill.style.transform = `translateX(${left}px)`;
+      }
+    }
+
+    segButtons.forEach((btn, idx) => {
+      btn.addEventListener("click", () => {
+        segButtons.forEach((b) => b.setAttribute("aria-selected", "false"));
+        btn.setAttribute("aria-selected", "true");
+        movePill(idx, true);
+        segStatus.innerHTML = `Active: <strong>${btn.textContent}</strong>`;
+        triggerHaptic(8);
+      });
+    });
+
+    // Position pill initially and on resize
+    requestAnimationFrame(() => movePill(0, false));
+    window.addEventListener("resize", () => {
+      const activeIdx = segButtons.findIndex((b) => b.getAttribute("aria-selected") === "true");
+      movePill(Math.max(0, activeIdx), false);
+    });
+
+    // 6. Toggleable Native Mobile Libraries Reference Section
+    const refToggle = document.getElementById("native-ref-toggle");
+    const refPanel = document.getElementById("native-ref-panel");
+    refToggle.addEventListener("click", () => {
+      const next = refToggle.getAttribute("aria-expanded") !== "true";
+      refToggle.setAttribute("aria-expanded", String(next));
+      refPanel.classList.toggle("is-open", next);
+      triggerHaptic(6);
+    });
+  </script>
+</body>
+</html>

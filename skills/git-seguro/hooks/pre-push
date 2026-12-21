@@ -1,0 +1,71 @@
+#!/bin/sh
+# git-seguro pre-push. Everywhere: blocks force pushes and pushed secrets.
+# In Tizic277 repos: also blocks pushes to main/master/dev and remote branch deletion.
+# Arguments: $1 = remote name, $2 = remote URL. Stdin: one line per ref being pushed.
+
+hooks_dir=$(dirname "$0")
+status=0
+input=$(cat)
+
+protected=no
+echo "$2" | grep -qiE '[:/]Tizic277/' && protected=yes
+
+is_zero() { case "$1" in *[!0]*) return 1 ;; *) return 0 ;; esac; }
+
+tmp=$(mktemp)
+printf '%s\n' "$input" > "$tmp"
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -z "$remote_ref" ] && continue
+  branch=${remote_ref#refs/heads/}
+
+  if [ $protected = yes ]; then
+    case "$remote_ref" in
+      refs/heads/main|refs/heads/master|refs/heads/dev)
+        echo "BLOQUEADO: no se pushea directo a '$branch'. Cada push ahí despliega."
+        echo "Subí tu rama y abrí una PR hacia dev (con auto-merge salvo conflictos): gh pr create --base dev"
+        status=1
+        continue
+        ;;
+    esac
+    if is_zero "$local_sha"; then
+      echo "BLOQUEADO: no se borran ramas remotas protegidas ('$branch')."
+      status=1
+      continue
+    fi
+  fi
+
+  is_zero "$local_sha" && continue
+
+  if ! is_zero "$remote_sha"; then
+    if ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null \
+       || ! git merge-base --is-ancestor "$remote_sha" "$local_sha"; then
+      echo "BLOQUEADO: este push reescribiría la historia de '$branch' (force push)."
+      echo "Traé primero los cambios remotos y combinalos:"
+      echo "    git pull $1 $branch"
+      echo "    git push"
+      status=1
+      continue
+    fi
+    base=$remote_sha
+  else
+    base=$(git merge-base "$local_sha" "$1/dev" 2>/dev/null) \
+      || base=$(git merge-base "$local_sha" "$1/HEAD" 2>/dev/null) \
+      || base=$(git hash-object -t tree /dev/null)
+  fi
+
+  found=$(git diff -U0 --no-color "$base" "$local_sha" | sh "$hooks_dir/lib/scan-secrets.sh")
+  if [ -n "$found" ]; then
+    echo "BLOQUEADO: los commits de '$branch' contienen algo que parece una key o contraseña:"
+    echo "$found"
+    echo "No lo subas. Si la key es real hay que rotarla en el servicio."
+    status=1
+  fi
+done < "$tmp"
+rm -f "$tmp"
+
+[ $status -ne 0 ] && exit $status
+
+# Keep running the repo's own hook, if it has one.
+repo_hook="$(git rev-parse --git-common-dir)/hooks/pre-push"
+[ -x "$repo_hook" ] && { printf '%s\n' "$input" | "$repo_hook" "$@"; exit $?; }
+exit 0

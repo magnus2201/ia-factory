@@ -1,0 +1,13 @@
+{
+  "description": "Delimitación estricta de alcance para el agente Antigravity",
+  "terminalPolicy": "allowlist",
+  "allowedPaths": [
+    "src/modules/feature-a/*",
+    "tests/unit/feature-a.test.js"
+  ],
+  "forbiddenPaths": [
+    "docs/DECISIONS.md",
+    "src/auth/*",
+    "config/*"
+  ]
+}
