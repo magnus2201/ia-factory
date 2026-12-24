@@ -596,6 +596,14 @@ function checkCommandSegment(seg, workspacePaths) {
     };
   }
 
+  // Canonical helper enforcement: block manual `git worktree add` so `worktree-helper.cjs` always links node_modules
+  if (gitSub && gitSub.subCmd === "worktree" && /\bworktree\s+add\b/i.test(deobfForDanger)) {
+    return {
+      decision: "deny",
+      reason: `[CANONICAL-HELPER-REQUIRED] Prohibido ejecutar "git worktree add" manualmente. Usá el helper canónico que enlaza node_modules y resuelve la base automáticamente: node "~/.gemini/config/scripts/worktree-helper.cjs" start <slug> [--dir <repo>] [--base dev].`
+    };
+  }
+
   // Deterministic worktree isolation: deny switching branches on a dirty working tree
   if (gitSub && (gitSub.subCmd === "checkout" || gitSub.subCmd === "switch") && !/\bcheckout\s+--\s+\S/i.test(deobfForDanger)) {
     try {

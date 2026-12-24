@@ -1,11 +1,16 @@
 # Estado Vivo: ia-factory
 
-Última actualización: 2026-12-21
+Última actualización: 2026-12-24
 
 ## Estado Actual
 IA Factory v5.3.0 (`feature/arch-scanner-demo-hardening`) — Deep Architecture Scanner + Cierre de Bypasses Demo + Anti-Duplicación Fase 2 por Nombre-Rol Determinista + Reglas Deterministas de Stack.
 
 ## Últimos Cambios
+- **`scripts/ephemeral-state.cjs` [NEW]:** Fuente única de verdad para estado efímero de IA Factory (recibos `.verify-*-receipt.json`, `docs/GATE_*.lock`, `docs/GATE_AUDIT.log`, `.demo-local/`, `local-demo/`).
+- **`scripts/init-project-memory.cjs`:** Merge idempotente en `.gitignore` existente usando `ephemeral-state.cjs`.
+- **`scripts/pre-tool-guard.cjs`:** Bloquea `git worktree add` manual (`[CANONICAL-HELPER-REQUIRED]`) para forzar `worktree-helper.cjs start <slug>` (que enlaza `node_modules`).
+- **`scripts/verify-gate.cjs`:** Bloquea `[EPHEMERAL-STATE-COMMITTED]` si algún recibo/lock/log efímero entra en staging o en un commit.
+- **`rules/GEMINI.md`:** Principio único de autonomía/escalado + directiva de auto-reparación de la Factory (`ask_question` en el mismo turno si un fix toca hooks protegidos).
 - **`scripts/scan-project-arch.cjs` [NEW]:** Escáner arquitectónico profundo (zero-LLM, `schemaVersion: 3`) que detecta runtimes (`aws-lambda`, `cloudflare-workers`, `vercel-serverless`, `spa-vite`, `nextjs`, `express-server`, `fastify-server`, `nestjs-server`, `react-native-expo`, `python-fastapi/django/flask`, `firmware-esp-idf/platformio`, `supabase`, `postgres`), deriva `runtimeConstraints` duras (`NO-PERSISTENT-SOCKETS`, `NO-NODE-FS-IN-WORKERS`, `CLIENT-ONLY-NO-NODE-BUILTIN`), indexa exports/rutas/stores/contexts/components (incluyendo `components/` en raíz) y activos `demo/` (`demoMountedInRouter`), audita `existingDuplicates` + genera `renamePlan` determinista `<Stem>-<rol>.ext` (priorizando scope real `admin`/`manager`/`dashboard`/`api-v1`/`shared`/`common`/`utils`/`data`), y valida/reemplaza documentación obsoleta (`docs/ARCHITECTURE.md`, `docs/FEATURE_MAP.md`, `docs/COMPONENTS.md`).
 - **`scripts/init-project-memory.cjs`:** Integra `scan-project-arch.cjs` automáticamente en proyectos existentes (y con `--rescan`), instala hooks `pre-commit`, `pre-push`, `post-merge` y `post-checkout` (auto-rescan), documenta `docs/ARCHITECTURE.md` / `docs/ARCHITECTURE_INDEX.json` en `AGENTS.md` y advierte si `allowInMain=true` sin `/demo` montada en el router principal.
 - **`scripts/session-brief.cjs`:** Auto-re-escanea cuando falta `docs/ARCHITECTURE_INDEX.json`, tiene schema viejo o cambió `git HEAD`, y muestra runtime, `runtimeConstraints`, layout, colisiones y estado/activos de demo (`mountedInRouter`).
