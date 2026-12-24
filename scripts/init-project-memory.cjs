@@ -486,11 +486,23 @@ if (hasExistingCode) {
   }
 }
 
-// 5. .gitignore seguro si no existe
-writeIfMissing(
-  path.join(projectDir, ".gitignore"),
-  `node_modules/\n.venv/\nvenv/\ndist/\nbuild/\n.next/\n.env\n.env.*\n!.env.example\n.demo-local/\nlocal-demo/\n*.pem\n*.key\n.verify-audit-receipt.json\n.verify-qa-receipt.json\n.verify-e2e-receipt.json\n.verify-android-receipt.json\n`
-);
+// 5. .gitignore seguro (merge idempotente de estado efímero de IA Factory)
+try {
+  const { ensureGitignoreHasEphemeralEntries } = require(path.join(__dirname, "ephemeral-state.cjs"));
+  const giRes = ensureGitignoreHasEphemeralEntries(projectDir);
+  if (giRes.created) {
+    console.log("  [OK] .gitignore creado con exclusiones de seguridad y estado efímero.");
+  } else if (giRes.added.length > 0) {
+    console.log(`  [OK] .gitignore actualizado (agregadas ${giRes.added.length} exclusión(es) de estado efímero).`);
+  } else {
+    console.log("  [OMITIDO] .gitignore ya incluye todas las exclusiones de estado efímero.");
+  }
+} catch (_) {
+  writeIfMissing(
+    path.join(projectDir, ".gitignore"),
+    `node_modules/\n.venv/\nvenv/\ndist/\nbuild/\n.next/\n.env\n.env.*\n!.env.example\n.demo-local/\nlocal-demo/\n*.pem\n*.key\n.verify-audit-receipt.json\n.verify-qa-receipt.json\n.verify-e2e-receipt.json\n.verify-android-receipt.json\ndocs/GATE_BLOCKED.lock\ndocs/GATE_STRICT_PENDING.lock\ndocs/GATE_AUDIT.log\n`
+  );
+}
 
 // 6. Inicialización automática de Git (main + dev) y repo PRIVADO en GitHub
 const gitDir = path.join(projectDir, ".git");

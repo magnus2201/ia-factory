@@ -9,5 +9,5 @@
 
 ## [DETERMINISM-AUDIT] IA Factory v5.3.0
 - Tipo-Posible: determinista-puro
-- Implementación-Determinista: `scripts/scan-project-arch.cjs`, `scripts/verify-gate.cjs`, `scripts/init-project-memory.cjs`, `scripts/session-brief.cjs`
-- Alcance: Escaneo arquitectónico profundo (`schemaVersion: 3`), auditoría de `existingDuplicates` + `renamePlan` determinista `<Stem>-<rol>.ext`, auto-rescan (`session-brief.cjs`, hooks `post-merge`/`post-checkout`, y post-gate verde en `verify-gate.cjs`), cierre de bypasses demo, restricciones de runtime, gates de stack (`RLS`, `Python`, `3D`, `Firmware`), límite `rules/GEMINI.md <= 6144` bytes y cobertura `preferences/*.md`.
+- Implementación-Determinista: `scripts/ephemeral-state.cjs`, `scripts/init-project-memory.cjs`, `scripts/pre-tool-guard.cjs`, `scripts/verify-gate.cjs`, `scripts/scan-project-arch.cjs`, `scripts/session-brief.cjs`
+- Alcance: Fuente única de estado efímero (`[EPHEMERAL-STATE-COMMITTED]` + merge idempotente en `.gitignore`), bloqueo de `git worktree add` manual (`[CANONICAL-HELPER-REQUIRED]` -> `worktree-helper.cjs`), principio único de autonomía/escalado y directiva de auto-reparación con `ask_question` en `rules/GEMINI.md` (5,909 B ≤ 6,144 B), escaneo arquitectónico profundo (`schemaVersion: 3`), colisiones/renombres deterministas `<Stem>-<rol>.ext`, cierre de bypasses demo, restricciones de runtime y gates de stack (`RLS`, `Python`, `3D`, `Firmware`).

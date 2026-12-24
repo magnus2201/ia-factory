@@ -930,6 +930,68 @@ console.log("\n--- [Suite 8] Auditor Cycle 1 Regression Tests (#1–#6) ---");
 }
 
 // =============================================================================
+// Suite 9: Abstract Factory Hardening (ephemeral-state + canonical helper)
+// =============================================================================
+console.log("\n--- [Suite 9] Abstract Factory Hardening ---");
+{
+  const { ensureGitignoreHasEphemeralEntries, isEphemeralFactoryFile } = require(path.join(SCRIPTS_DIR, "ephemeral-state.cjs"));
+  const repo = initTempGitRepo("agy-qa-eph-", {
+    pkg: { name: "eph-app", version: "1.0.0", scripts: { test: "node test.cjs" } }
+  });
+  try {
+    // 9a: Idempotent merge preserves existing entries and adds missing ephemeral entries
+    writeFileRel(repo, ".gitignore", "node_modules/\n# custom comment\nmy-custom-dir/\n");
+    const r1 = ensureGitignoreHasEphemeralEntries(repo);
+    const r2 = ensureGitignoreHasEphemeralEntries(repo);
+    const giText = fs.readFileSync(path.join(repo, ".gitignore"), "utf8");
+    assertTest(
+      "9a. ensureGitignoreHasEphemeralEntries merges missing entries idempotently without losing user lines",
+      r1.added.length > 0 && r2.added.length === 0 && giText.includes("my-custom-dir/") && giText.includes(".verify-audit-receipt.json") && isEphemeralFactoryFile("docs/GATE_BLOCKED.lock"),
+      JSON.stringify({ r1, r2 })
+    );
+
+    // 9b: verify-gate.cjs blocks staged ephemeral receipt [EPHEMERAL-STATE-COMMITTED]
+    writeFileRel(repo, ".verify-audit-receipt.json", JSON.stringify({ status: "APPROVED" }));
+    execFileSync("git", ["add", "-f", ".verify-audit-receipt.json"], { cwd: repo });
+    const gRes = runScript(VERIFY_GATE, ["--dir", repo, "--skip-drift"], repo);
+    assertTest(
+      "9b. verify-gate blocks [EPHEMERAL-STATE-COMMITTED] when receipt is staged",
+      gRes.exitCode !== 0 && gRes.output.includes("EPHEMERAL-STATE-COMMITTED"),
+      gRes.output
+    );
+
+    // 9d: staging `git rm --cached` of a previously committed receipt clears the block (no remediation deadlock)
+    execFileSync("git", ["checkout", "-b", "feature/cleanup-eph"], { cwd: repo, stdio: "ignore" });
+    execFileSync("git", ["commit", "--no-verify", "-m", "[Chore](Test): seed receipt"], { cwd: repo, stdio: "ignore" });
+    execFileSync("git", ["rm", "--cached", ".verify-audit-receipt.json"], { cwd: repo, stdio: "ignore" });
+    const cleanupRes = runScript(VERIFY_GATE, ["--dir", repo, "--base", "main", "--skip-drift"], repo);
+    assertTest(
+      "9d. verify-gate does NOT deadlock on git rm --cached cleanup of a committed receipt",
+      !cleanupRes.output.includes("EPHEMERAL-STATE-COMMITTED"),
+      cleanupRes.output
+    );
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+}
+
+{
+  // 9c: pre-tool-guard.cjs blocks manual `git worktree add` with [CANONICAL-HELPER-REQUIRED]
+  const preGuard = path.join(SCRIPTS_DIR, "pre-tool-guard.cjs");
+  const payload = JSON.stringify({
+    toolCall: { name: "run_command", args: { CommandLine: "git worktree add ../manual-wt -b feature/x dev" } }
+  });
+  const res = spawnSync(process.execPath, [preGuard], { input: payload, encoding: "utf8", timeout: 10000 });
+  let parsed = {};
+  try { parsed = JSON.parse((res.stdout || "").trim()); } catch (_) {}
+  assertTest(
+    "9c. pre-tool-guard blocks manual git worktree add with [CANONICAL-HELPER-REQUIRED]",
+    parsed.decision === "deny" && String(parsed.reason || "").includes("CANONICAL-HELPER-REQUIRED"),
+    res.stdout
+  );
+}
+
+// =============================================================================
 // Summary
 // =============================================================================
 console.log("\n====================================================================");

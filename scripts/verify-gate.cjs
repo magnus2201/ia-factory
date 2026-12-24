@@ -2654,6 +2654,44 @@ async function verifySingleProject(projectDir) {
     totalFailures++;
   }
 
+  // 1.2c Anti-Leak Determinista de Estado Efímero de IA Factory (recibos, locks, logs nunca en Git)
+  if (isGit) {
+    try {
+      const { isEphemeralFactoryFile } = require(path.join(__dirname, "ephemeral-state.cjs"));
+      const stagedRes = runGit(["diff", "--cached", "--name-only", "--diff-filter=AM"], projectDir);
+      const stagedDeletedRes = runGit(["diff", "--cached", "--name-only", "--diff-filter=D"], projectDir);
+      const stagedDeletedSet = new Set(
+        stagedDeletedRes.success
+          ? stagedDeletedRes.output.split(/\r?\n/).filter(Boolean).map((f) => f.trim().replace(/\\/g, "/"))
+          : []
+      );
+      const branchAddedRes = baseBranch
+        ? runGit(["diff", "--name-only", "--diff-filter=A", `${baseBranch}...HEAD`], projectDir)
+        : { success: false, output: "" };
+      const committedCandidates = new Set([
+        ...(stagedRes.success ? stagedRes.output.split(/\r?\n/).filter(Boolean) : []),
+        ...(branchAddedRes.success
+          ? branchAddedRes.output
+              .split(/\r?\n/)
+              .filter(Boolean)
+              .map((f) => f.trim().replace(/\\/g, "/"))
+              .filter((f) => !stagedDeletedSet.has(f))
+          : [])
+      ]);
+      const ephLeaks = Array.from(committedCandidates)
+        .map((f) => f.trim().replace(/\\/g, "/"))
+        .filter((f) => isEphemeralFactoryFile(f));
+      if (ephLeaks.length > 0) {
+        logFail(
+          "[EPHEMERAL-STATE-COMMITTED] Archivos efímeros de IA Factory en staging/rama (deben ir en .gitignore y nunca commitearse):\n      " +
+            ephLeaks.join("\n      ") +
+            "\n      Ejecutá `git rm --cached <archivo>` y `init-project-memory.cjs` (merge idempotente en .gitignore)."
+        );
+        totalFailures++;
+      }
+    } catch (_) {}
+  }
+
   // 1.3 Gitleaks integration (Mandatory & Version-Pinned in strict mode)
   const gitleaksBin = resolveGitleaksBinary();
   const expectedGlVersion = projectConfig.gitleaksVersion || REQUIRED_GITLEAKS_VERSION;
